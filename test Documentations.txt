@@ -1,0 +1,32 @@
+QA 1
+
+running couldn't be done because of users.services.ts on line number 38 
+
+
+current code:
+data: { ...dto, id: 0, transactions: [] } as User,
+
+Error faced on time of running (npm run start:dev)
+
+src/users/users.service.ts:38:17 - error TS2352: Conversion of type '{ id: number; transactions: never[]; name: string; email: string; }' to type 'User' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type '{ id: number; transactions: never[]; name: string; email: string; }' is missing the following properties from type 'User': createdAt, updatedAt
+
+38           data: { ...dto, id: 0, transactions: [] } as User,
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+[9:30:12 PM] Found 1 error. Watching for file changes.
+
+
+
+
+transactions.service.ts (create): Inventory math is reversed—product.quantity += dto.quantity and out-of-stock check uses equality after increment. Result: stock increases with purchases and products never reach OUT_OF_STOCK; quantity should be decremented and status set when stock hits 0.
+
+products.service.ts (update): Sets product.price = dto.quantity instead of dto.price, corrupting prices on update.
+
+users.controller.ts / products.controller.ts / corresponding services: Update endpoints use Create*Dto (not Update*Dto/partial), forcing all fields every update and preventing partial updates; inconsistent with typical PATCH/PUT expectations.
+
+product.entity.ts defines its own ProductStatus enum while services/DTOs use constants.ts. If values diverge, TypeORM column vs DTO/service enum will mismatch and break validation/persistence; currently identical but brittle duplication.
+
+create-user.dto.ts: No @IsEmail on email, so invalid emails pass validation and only fail at DB unique constraint or not at all.
+
+app.module.ts: migrations: ['dist/migrations/*.js'] with migrationsRun: true while migration source is under src/migrations/*.ts; in start:dev (ts-node) this path likely finds nothing, so schema auto-run won’t happen unless you build first.
